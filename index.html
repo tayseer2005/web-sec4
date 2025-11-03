@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Security Alert</title>
+<style>
+  /* Reset */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html,body { height: 100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+
+  /* Fullscreen warning container */
+  .alert-wrap {
+    position: fixed; inset: 0;
+    background: radial-gradient(circle at 30% 30%, rgba(255,0,0,0.18), rgba(0,0,0,0.95));
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 99999;
+    animation: bgpulse 1.2s infinite alternate;
+    text-align: center;
+    padding: 32px;
+  }
+
+  @keyframes bgpulse {
+    from { filter: saturate(1) brightness(1); }
+    to   { filter: saturate(1.6) brightness(1.05) contrast(1.1); }
+  }
+
+  .card {
+    width: min(980px, 94%);
+    background: linear-gradient(180deg, rgba(0,0,0,0.6), rgba(0,0,0,0.75));
+    border-radius: 12px;
+    padding: 28px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.03);
+    border: 2px solid rgba(255,50,50,0.25);
+    transform: translateY(0);
+  }
+
+  .header {
+    display:flex;
+    gap:16px;
+    align-items:center;
+    justify-content:center;
+    margin-bottom: 10px;
+  }
+
+  .icon {
+    width:70px; height:70px;
+    border-radius:50%;
+    background: linear-gradient(135deg, #ff3b3b, #ff9a3b);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:900; font-size:28px;
+    color:#111;
+    box-shadow: 0 8px 30px rgba(255,60,60,0.25);
+    animation: shake 0.9s infinite linear;
+  }
+
+  @keyframes shake {
+    0% { transform: translateX(0) rotate(0deg); }
+    25% { transform: translateX(-4px) rotate(-2deg); }
+    50% { transform: translateX(4px) rotate(2deg); }
+    75% { transform: translateX(-3px) rotate(-1deg); }
+    100% { transform: translateX(0) rotate(0deg); }
+  }
+
+  h1 {
+    font-size: clamp(20px, 3.2vw, 36px);
+    letter-spacing: 1px;
+    color: #fff;
+    text-transform: uppercase;
+    text-shadow: 0 6px 22px rgba(255,30,30,0.18);
+  }
+
+  .sub {
+    margin-top:8px;
+    color: #ffd7d7;
+    font-size: 15px;
+  }
+
+  .message {
+    margin-top:18px;
+    background: rgba(0,0,0,0.25);
+    padding: 18px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.03);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+    line-height:1.5;
+    font-size: 16px;
+    color:#fff;
+  }
+
+  .message strong { color:#ffdddd; }
+
+  .buttons {
+    margin-top:18px;
+    display:flex;
+    gap:12px;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+
+  .btn {
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 0;
+    font-weight:600;
+    cursor:pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  }
+
+  .btn-stop {
+    background: #fff;
+    color: #111;
+  }
+
+  .btn-leave {
+    background: linear-gradient(90deg,#ff3b3b,#ff9a3b);
+    color: #111;
+  }
+
+  .footer-note {
+    margin-top:14px;
+    color: #ffd6d6;
+    font-size: 13px;
+  }
+
+  /* scanning red bar */
+  .scan {
+    margin-top:18px;
+    height:8px;
+    width:100%;
+    border-radius:999px;
+    overflow:hidden;
+    background: rgba(255,255,255,0.03);
+    position: relative;
+  }
+  .scan::after{
+    content:"";
+    position:absolute; left:-40%;
+    top:0; bottom:0;
+    width:40%;
+    background: linear-gradient(90deg, rgba(255,0,0,0.0), rgba(255,0,0,0.55), rgba(255,0,0,0.0));
+    animation: sweep 1s linear infinite;
+  }
+  @keyframes sweep { from{left:-40%} to{left:140%} }
+
+  /* small responsive tweaks */
+  @media (max-width:600px){
+    .icon { width:56px; height:56px; font-size:22px; }
+    .card { padding:18px; }
+  }
+</style>
+</head>
+<body>
+  <div class="alert-wrap" id="alertWrap" role="dialog" aria-modal="true" aria-labelledby="secTitle">
+    <div class="card" id="card">
+      <div class="header">
+        <div class="icon">!</div>
+        <div>
+          <h1 id="secTitle">SECURITY ALERT — POLICY VIOLATION</h1>
+          <div class="sub">Unauthorized access detected • Immediate action required</div>
+        </div>
+      </div>
+
+      <div class="message" id="msg">
+        <p><strong>NOTICE:</strong> Your session has triggered a security policy violation.</p>
+        <p>Unauthorized activity was detected from this connection and appears to be attempting to access protected resources. All activity has been logged and recorded.</p>
+        <p><strong>Actions taken:</strong> Your IP address and session details have been captured. This incident will be reported to site administrators and relevant authorities if necessary.</p>
+        <div class="scan" aria-hidden="true"></div>
+
+     
+
+        <div class="footer-note">If you believe this is an error, disconnect immediately and contact the site owner.</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/*
+  Scare page JS:
+  - Plays an alarm tone using Web Audio API (no external files)
+  - Provides Stop button to silence and close the overlay
+  - Provides Leave button (redirects away to specified safe page)
+*/
+
+(function(){
+  // Config
+  const LEAVE_URL = "about:blank"; // change to your preferred safe page
+  const AUTO_LOOP = true; // keep alarm cycling while overlay open
+
+  // Create audio context and alarm nodes
+  let ctx, osc1, osc2, gainNode, isPlaying = false, alarmInterval;
+
+  function startAlarm() {
+    if (isPlaying) return;
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      gainNode = ctx.createGain();
+      gainNode.gain.value = 0.0001; // start very low and ramp up
+      gainNode.connect(ctx.destination);
+
+      // two oscillators for a harsh alarm
+      osc1 = ctx.createOscillator();
+      osc1.type = 'sawtooth';
+      osc1.frequency.value = 520;
+
+      osc2 = ctx.createOscillator();
+      osc2.type = 'square';
+      osc2.frequency.value = 620;
+
+      // tremolo / wobble effect
+      const lfo = ctx.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.value = 6.0;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = 40;
+      lfo.connect(lfoGain);
+
+      const merger = ctx.createGain();
+      osc1.connect(merger);
+      osc2.connect(merger);
+      lfoGain.connect(osc1.frequency);
+      // lfo affects frequency to make it more alarming
+
+      merger.connect(gainNode);
+
+      osc1.start();
+      osc2.start();
+      lfo.start();
+
+      // ramp volume up
+      gainNode.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 0.07);
+      isPlaying = true;
+
+      // pattern: short bursts - stop/start oscillators frequency slightly
+      if (AUTO_LOOP) {
+        let on = true;
+        alarmInterval = setInterval(() => {
+          if (!isPlaying) return;
+          if (on) {
+            // change frequencies to create stutter
+            osc1.frequency.setValueAtTime(420 + Math.random()*240, ctx.currentTime);
+            osc2.frequency.setValueAtTime(520 + Math.random()*260, ctx.currentTime);
+          } else {
+            osc1.frequency.setValueAtTime(120 + Math.random()*180, ctx.currentTime);
+            osc2.frequency.setValueAtTime(320 + Math.random()*180, ctx.currentTime);
+          }
+          on = !on;
+        }, 600);
+      }
+    } catch (e) {
+      // fallback beep if WebAudio not available
+      console.warn("AudioContext not available:", e);
+    }
+  }
+
+  function stopAlarm() {
+    if (!isPlaying) return;
+    try {
+      clearInterval(alarmInterval);
+      if (gainNode) {
+        gainNode.gain.cancelScheduledValues(ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.12);
+      }
+      setTimeout(() => {
+        if (osc1) try{osc1.stop()}catch(e){}
+        if (osc2) try{osc2.stop()}catch(e){}
+        if (ctx) try{ctx.close()}catch(e){}
+      }, 160);
+    } catch (e) { console.warn(e); }
+    isPlaying = false;
+  }
+
+  // Start on load (but modern browsers may require user gesture; we attempt)
+  window.addEventListener('load', () => {
+    // try to start after a tiny delay
+    setTimeout(startAlarm, 120);
+    // also try to play again on first user interaction to satisfy autoplay policies
+    function resumeOnGesture() {
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume();
+      } else if (!isPlaying) {
+        startAlarm();
+      }
+      document.removeEventListener('click', resumeOnGesture);
+      document.removeEventListener('keydown', resumeOnGesture);
+    }
+    document.addEventListener('click', resumeOnGesture);
+    document.addEventListener('keydown', resumeOnGesture);
+  });
+
+  // Button handlers
+  document.getElementById('stopBtn').addEventListener('click', () => {
+    stopAlarm();
+    // gracefully remove overlay
+    const wrap = document.getElementById('alertWrap');
+    wrap.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+    wrap.style.opacity = 0;
+    wrap.style.transform = 'scale(0.98)';
+    setTimeout(()=> wrap.remove(), 700);
+  });
+
+  document.getElementById('leaveBtn').addEventListener('click', () => {
+    stopAlarm();
+    // navigate away to leave page
+    window.location.href = LEAVE_URL;
+  });
+
+  // Optional: make Escape stop the alarm
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      stopAlarm();
+      const wrap = document.getElementById('alertWrap');
+      if (wrap) wrap.remove();
+    }
+  });
+
+  // prevent accidental text selection and right-click confusion
+  document.addEventListener('contextmenu', e => e.preventDefault());
+})();
+</script>
+</body>
+</html>
